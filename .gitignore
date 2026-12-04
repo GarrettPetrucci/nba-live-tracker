@@ -1,0 +1,42 @@
+# Python environments and caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+.coverage
+htmlcov/
+
+# Build and browser test output
+build/
+dist/
+*.exe
+*.msi
+test-results/
+playwright-report/
+
+# Local configuration, credentials, and runtime data
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+credentials.json
+secrets.json
+*.log
+*.jsonl
+*.db
+*.sqlite*
+/stat-changes/
+/data/
+/local/
+
+# Editor and OS metadata
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

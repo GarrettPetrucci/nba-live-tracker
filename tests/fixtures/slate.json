@@ -1,0 +1,17 @@
+{
+  "players": [
+    ["Darius Vale", "Miles Ramos", "Isaac Ito", "Emmett Ellis", "Jonas Becker", "Kieran Wolfe", "Nico Reyes", "Felix Quinn"],
+    ["Marcus Reed", "Leon Rivers", "Theo Cruz", "Zion Brooks", "Trey Okafor", "Asher Laurent", "Rowan Ivey", "Dean Baxter"]
+  ],
+  "games": [
+    [2, [1610612738, "Boston", "Celtics", "BOS"], [1610612752, "New York", "Knicks", "NYK"]],
+    [2, [1610612747, "Los Angeles", "Lakers", "LAL"], [1610612743, "Denver", "Nuggets", "DEN"]],
+    [2, [1610612755, "Philadelphia", "76ers", "PHI"], [1610612749, "Milwaukee", "Bucks", "MIL"]],
+    [2, [1610612744, "Golden State", "Warriors", "GSW"], [1610612756, "Phoenix", "Suns", "PHX"]],
+    [2, [1610612742, "Dallas", "Mavericks", "DAL"], [1610612759, "San Antonio", "Spurs", "SAS"]],
+    [2, [1610612754, "Indiana", "Pacers", "IND"], [1610612760, "Oklahoma City", "Thunder", "OKC"]],
+    [3, [1610612748, "Miami", "Heat", "MIA"], [1610612751, "Brooklyn", "Nets", "BKN"]],
+    [1, [1610612745, "Houston", "Rockets", "HOU"], [1610612758, "Sacramento", "Kings", "SAC"]],
+    [1, [1610612750, "Minnesota", "Timberwolves", "MIN"], [1610612746, "Los Angeles", "Clippers", "LAC"]]
+  ]
+}

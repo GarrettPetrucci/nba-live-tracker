@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>NBA Live Tracker</title>
+  <link rel="stylesheet" href="/static/tracker.css?v=1.5.14">
+  <script defer src="/static/tracker.js?v=1.5.15"></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="identity">
+      <span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></span>
+      <h1>NBA Live Tracker</h1>
+      <span class="date" id="game-date"></span>
+    </div>
+    <nav class="dashboard-tabs" aria-label="Tracker views">
+      <a href="/" data-view="games" aria-current="page">Games</a>
+      <a href="/?view=changes" data-view="changes">Stat Changes <span id="change-count" hidden></span></a>
+    </nav>
+    <div class="header-actions">
+      <div class="slate-controls" id="slate-controls">
+        <label class="visually-hidden" for="slate-date">Slate date</label>
+        <input id="slate-date" type="date" title="Choose a slate date">
+        <button type="button" id="live-slate" hidden>Live slate</button>
+      </div>
+      <span id="source" class="source-pill">Connecting</span>
+      <button id="theme" type="button" title="Toggle color theme">Light theme</button>
+      <button id="fullscreen" type="button">Full screen</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="workspace-bar" aria-label="Dashboard controls">
+      <div class="toolbar" id="game-toolbar">
+        <div class="filters" role="group" aria-label="Filter games">
+          <button type="button" data-filter="all" aria-pressed="true">All games <span>0</span></button>
+          <button type="button" data-filter="live" aria-pressed="false">Live <span>0</span></button>
+          <button type="button" data-filter="upcoming" aria-pressed="false">Upcoming <span>0</span></button>
+          <button type="button" data-filter="final" aria-pressed="false">Final <span>0</span></button>
+        </div>
+        <div class="view-controls">
+          <label class="search"><span class="visually-hidden">Search all players</span>
+            <svg aria-hidden="true" width="14" height="14" viewBox="0 0 16 16" fill="none"><circle cx="6.8" cy="6.8" r="4.3" stroke="currentColor" stroke-width="1.5"/><path d="m10 10 3.5 3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+            <input id="search" type="search" placeholder="Find a player" autocomplete="off">
+          </label>
+          <label class="control" id="player-mode-control"><span>Players</span>
+            <select id="players">
+              <option value="court">Currently on court</option>
+              <option value="starters">Starters only</option>
+              <option value="all">All players</option>
+            </select>
+          </label>
+          <details class="column-picker" id="column-picker">
+            <summary>Columns</summary>
+            <div id="column-options" class="column-options"></div>
+          </details>
+          <label class="control" id="grid-control"><span>Grid</span>
+            <select id="grid-width">
+              <option value="2">2 across</option>
+              <option value="3">3 across</option>
+              <option value="4">4 across</option>
+            </select>
+          </label>
+          <label class="control" id="refresh-control"><span>Refresh</span>
+            <select id="refresh">
+              <option value="10">10 sec</option>
+              <option value="15">15 sec</option>
+              <option value="30">30 sec</option>
+              <option value="60">60 sec</option>
+            </select>
+          </label>
+        </div>
+      </div>
+      <div class="feed-bar">
+        <div class="feed-state" id="feed-state" role="status">
+          <i class="feed-dot" aria-hidden="true"></i><span id="feed-label">Connecting to feed</span>
+          <span class="feed-divider" id="feed-divider" aria-hidden="true"></span><span id="last-refresh">No successful refresh yet</span>
+        </div>
+        <div class="legend" id="player-legend" aria-label="Player and change indicators">
+          <span title="Player is currently on court"><i class="court-icon on" aria-hidden="true"></i>On court</span>
+          <span title="Player is confirmed off court"><i class="court-icon off" aria-hidden="true"></i>Off court</span>
+          <span title="Player's current court status is unavailable"><i class="court-icon unknown" aria-hidden="true"></i>Unknown</span>
+          <span title="Player reported out for the game"><i class="court-icon out" aria-hidden="true"></i>Out</span>
+          <span class="feed-divider" aria-hidden="true"></span>
+          <span title="A statistic increased"><i class="legend-up" aria-hidden="true"></i>Increase</span>
+          <span title="A statistic decreased"><i class="legend-down" aria-hidden="true"></i>Decrease</span>
+        </div>
+      </div>
+      <p class="notice" id="notice" role="status" hidden></p>
+    </section>
+
+    <section id="games" class="games" aria-label="Today's NBA games" data-columns="3"></section>
+    <section id="search-results" class="search-results" aria-label="Matching players" hidden></section>
+    <section id="empty" class="empty" role="status">
+      <h2 id="empty-title">Waiting for the scoreboard</h2>
+      <p id="empty-detail">Games will appear when the data feed responds.</p>
+      <a href="/?demo=1" id="demo-link" hidden>Open fixture preview</a>
+    </section>
+    <section id="stat-changes" class="changes-panel" aria-labelledby="changes-heading" hidden>
+      <h2 id="changes-heading">Stat Changes</h2>
+      <p class="changes-help">Stat changes are saved for this slate. Play revisions can appear before the box score catches up.</p>
+      <div class="change-filters">
+        <label class="control">Player <input id="change-player" type="search" placeholder="Filter by name" autocomplete="off"></label>
+        <label class="control">Team <select id="change-team"><option value="">All teams</option></select></label>
+        <label class="control">Stat <select id="change-stat"><option value="">All stats</option></select></label>
+      </div>
+      <p id="changes-empty" class="empty changes-empty">No stat changes detected yet.</p>
+      <ul id="change-list" class="change-list" aria-label="Recent stat changes" role="list" hidden></ul>
+    </section>
+  </main>
+</body>
+</html>
