@@ -5,8 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark light">
   <title>NBA Live Tracker</title>
-  <link rel="stylesheet" href="/static/tracker.css?v=1.5.14">
-  <script defer src="/static/tracker.js?v=1.5.15"></script>
+  <link rel="stylesheet" href="/static/tracker.css?v=1.7.2">
+  <script defer src="/static/bets.js?v=1.5.62"></script>
+  <script defer src="/static/rotations.js?v=1.5.54"></script>
+  <script defer src="/static/tracker.js?v=1.7.2"></script>
+  <script defer src="/static/prior-data.js?v=1.5.67"></script>
 </head>
 <body>
   <header class="masthead">
@@ -17,28 +20,39 @@
     </div>
     <nav class="dashboard-tabs" aria-label="Tracker views">
       <a href="/" data-view="games" aria-current="page">Games</a>
+      <a href="/?view=rotations" data-view="rotations">Rotations</a>
+      <a href="/?view=bets" data-view="bets">Bets</a>
       <a href="/?view=changes" data-view="changes">Stat Changes <span id="change-count" hidden></span></a>
+      <a href="/?view=scorekeepers" data-view="scorekeepers">Scorekeeper Rankings</a>
+      <a href="/?view=timing" data-view="timing">Correction Timing</a>
+      <a href="/?view=locked-in" data-view="locked-in">Locked In</a>
     </nav>
     <div class="header-actions">
+      <details class="column-picker" id="tab-picker"><summary>Tabs</summary><div class="column-options" id="tab-options"></div></details>
       <div class="slate-controls" id="slate-controls">
         <label class="visually-hidden" for="slate-date">Slate date</label>
         <input id="slate-date" type="date" title="Choose a slate date">
         <button type="button" id="live-slate" hidden>Live slate</button>
       </div>
       <span id="source" class="source-pill">Connecting</span>
+      <button type="button" id="open-prior-data" aria-haspopup="dialog" aria-controls="prior-data-dialog">Prior Data</button>
       <button id="theme" type="button" title="Toggle color theme">Light theme</button>
       <button id="fullscreen" type="button">Full screen</button>
     </div>
   </header>
 
   <main>
-    <section class="workspace-bar" aria-label="Dashboard controls">
+    <section class="workspace-bar" id="workspace-bar" aria-label="Dashboard controls">
       <div class="toolbar" id="game-toolbar">
-        <div class="filters" role="group" aria-label="Filter games">
-          <button type="button" data-filter="all" aria-pressed="true">All games <span>0</span></button>
-          <button type="button" data-filter="live" aria-pressed="false">Live <span>0</span></button>
-          <button type="button" data-filter="upcoming" aria-pressed="false">Upcoming <span>0</span></button>
-          <button type="button" data-filter="final" aria-pressed="false">Final <span>0</span></button>
+        <div class="game-actions">
+          <div id="game-filters" class="filters" role="group" aria-label="Filter games">
+            <button type="button" data-filter="all" aria-pressed="true">All games <span>0</span></button>
+            <button type="button" data-filter="live" aria-pressed="false">Live <span>0</span></button>
+            <button type="button" data-filter="upcoming" aria-pressed="false">Upcoming <span>0</span></button>
+            <button type="button" data-filter="final" aria-pressed="false">Final <span>0</span></button>
+          </div>
+          <details class="column-picker" id="matchup-picker"><summary>Matchups</summary><div class="column-options" id="matchup-options"></div></details>
+          <button type="button" id="open-bet-entry" aria-haspopup="dialog" aria-controls="bet-dialog">Track bet</button>
         </div>
         <div class="view-controls">
           <label class="search"><span class="visually-hidden">Search all players</span>
@@ -57,7 +71,7 @@
             <div id="column-options" class="column-options"></div>
           </details>
           <label class="control" id="grid-control"><span>Grid</span>
-            <select id="grid-width">
+            <select id="grid-width"><option value="auto">Auto</option>
               <option value="2">2 across</option>
               <option value="3">3 across</option>
               <option value="4">4 across</option>
@@ -73,6 +87,7 @@
           </label>
         </div>
       </div>
+      <p id="bet-feedback" role="status" hidden></p>
       <div class="feed-bar">
         <div class="feed-state" id="feed-state" role="status">
           <i class="feed-dot" aria-hidden="true"></i><span id="feed-label">Connecting to feed</span>
@@ -91,6 +106,19 @@
       <p class="notice" id="notice" role="status" hidden></p>
     </section>
 
+    <section id="locked-in" hidden aria-labelledby="locked-in-title">
+      <div class="locked-header">
+        <div><h2 id="locked-in-title">Locked In</h2><p id="locked-slate">Live slate</p></div>
+        <label class="control" for="locked-game"><span>Matchup</span><select id="locked-game" disabled></select></label>
+      </div>
+      <p id="locked-empty" role="status"></p>
+      <div id="locked-scoreboard"></div>
+      <section id="locked-play-panel" hidden aria-labelledby="locked-play-title">
+        <h3 id="locked-play-title">Recent Plays</h3>
+        <p id="locked-plays-label"></p>
+        <ol id="locked-play-list"></ol>
+      </section>
+    </section>
     <section id="games" class="games" aria-label="Today's NBA games" data-columns="3"></section>
     <section id="search-results" class="search-results" aria-label="Matching players" hidden></section>
     <section id="empty" class="empty" role="status">
@@ -98,17 +126,204 @@
       <p id="empty-detail">Games will appear when the data feed responds.</p>
       <a href="/?demo=1" id="demo-link" hidden>Open fixture preview</a>
     </section>
+    <section id="rotations" class="rotation-panel" aria-labelledby="rotations-heading" hidden>
+      <div class="rotation-toolbar">
+        <h2 id="rotations-heading">Bench rotations</h2>
+        <div id="rotation-filters" class="filters" role="group" aria-label="Filter rotation games">
+          <button type="button" value="all" aria-pressed="false">All games <span>0</span></button>
+          <button type="button" value="live" aria-pressed="true">Live <span>0</span></button>
+          <button type="button" value="upcoming" aria-pressed="false">Upcoming <span>0</span></button>
+          <button type="button" value="final" aria-pressed="false">Final <span>0</span></button>
+        </div>
+        <div class="control" id="rotation-history-control">
+          <label for="rotation-history">Rotation history</label>
+          <select id="rotation-history">
+            <option value="recent">Last 3 games</option>
+            <option value="season">Season</option>
+          </select>
+        </div>
+        <div id="rotation-timeline" class="filters" role="group" aria-label="Rotation timeline">
+          <button type="button" value="history" aria-pressed="true">History</button>
+          <button type="button" value="game" aria-pressed="false">This game</button>
+        </div>
+        <div class="control">
+          <label for="rotation-grid-width">Grid</label>
+          <select id="rotation-grid-width">
+            <option value="2">2 across</option>
+            <option value="3">3 across</option>
+            <option value="4">4 across</option>
+          </select>
+        </div>
+        <label class="control" for="rotation-chart-team">Team charts</label>
+        <select id="rotation-chart-team"></select>
+        <a id="rotation-chart-link" class="rotation-charts-link" target="_blank" rel="noopener noreferrer">Open on FantasyTeamAdvice</a>
+      </div>
+      <p id="rotation-empty" class="empty" role="status" hidden></p>
+      <div id="rotation-teams" class="games" data-columns="3"></div>
+    </section>
+    <section id="bets" class="bets-panel" aria-labelledby="bets-heading" hidden>
+      <div class="bets-toolbar">
+        <h2 id="bets-heading">Tracked bets</h2>
+        <label class="visually-hidden" for="bet-search">Search bets</label>
+        <input id="bet-search" type="search" placeholder="Search bets" autocomplete="off" aria-controls="bet-list">
+        <div class="control">
+          <label for="bet-scope">Show bets</label>
+          <select id="bet-scope">
+            <option value="night">Today</option>
+            <option value="recent">Last 3 nights</option>
+            <option value="all">All nights</option>
+          </select>
+        </div>
+        <div class="control">
+          <label for="bet-game">Game</label>
+          <select id="bet-game"><option value="">All games</option></select>
+        </div>
+        <div class="control"><label for="bet-correction-filter">Correction</label>
+          <select id="bet-correction-filter">
+            <option value="">All statuses</option><option value="confirmed">Corrected</option>
+            <option value="possible">Possible correction</option><option value="none">No correction seen</option>
+            <option value="unknown">Unknown</option>
+          </select>
+        </div>
+        <div class="control"><label for="bet-order">Sort bets</label>
+          <select id="bet-order"><option value="date">Newest first</option><option value="correction">Correction status</option></select>
+        </div>
+      </div>
+      <p id="bets-empty" class="empty" role="status">Use Track bet in Games to add a player prop.</p>
+      <ul id="bet-list" class="bet-list" aria-label="Tracked bets"></ul>
+    </section>
     <section id="stat-changes" class="changes-panel" aria-labelledby="changes-heading" hidden>
       <h2 id="changes-heading">Stat Changes</h2>
       <p class="changes-help">Stat changes are saved for this slate. Play revisions can appear before the box score catches up.</p>
+      <div class="change-filters stat-archive" id="stat-archive" hidden>
+        <label class="control">Saved stat archive <select id="archive-date"><option value="">Choose a saved date</option></select></label>
+        <a id="archive-download" hidden>Download slate JSON</a>
+        <span id="archive-count" class="changes-help"></span>
+      </div>
       <div class="change-filters">
+        <label class="control">Activity <select id="change-type">
+          <option value="all" selected>All activity</option>
+          <option value="corrections">Corrections</option>
+          <option value="normal">Regular stats</option>
+        </select></label>
         <label class="control">Player <input id="change-player" type="search" placeholder="Filter by name" autocomplete="off"></label>
         <label class="control">Team <select id="change-team"><option value="">All teams</option></select></label>
         <label class="control">Stat <select id="change-stat"><option value="">All stats</option></select></label>
       </div>
       <p id="changes-empty" class="empty changes-empty">No stat changes detected yet.</p>
-      <ul id="change-list" class="change-list" aria-label="Recent stat changes" role="list" hidden></ul>
+      <ul id="change-list" class="change-list" aria-label="Recent stat activity" role="list" hidden></ul>
+      <button id="more-changes" type="button" hidden>Show more activity</button>
+    </section>
+    <section id="scorekeepers" class="scorekeepers" aria-labelledby="scorekeepers-heading" hidden>
+      <header class="rankings-header">
+        <h2 id="scorekeepers-heading">Scorekeeper Power Rankings</h2>
+        <p id="rankings-date" class="rankings-date"></p>
+        <p id="rankings-status" class="rankings-status" role="status">Loading local rankings…</p>
+        <label class="control rankings-mode">Data <select id="rankings-mode">
+          <option value="combined">December 12 baseline + new games</option>
+          <option value="local">Local records only</option>
+        </select></label>
+      </header>
+      <div id="rankings-tables" class="rankings-tables"></div>
+      <details class="rankings-method">
+        <summary>How crews are ranked</summary>
+        <p>Corrections for either team count toward the home crew. A play revision earns 2 points and a possible box-score transfer earns 1. Crews are ordered by points per recorded home game, highest first. An A is under 8.5, B starts at 8.5, C at 10, D at 13, and F at 15.</p>
+        <p>The combined rankings add games recorded after December 12 to the imported baseline. Local records only includes earlier saved games from the selected season. Older logs contain games with saved corrections and may cover part of a game. Each square shows the grade for one of the crew’s last five home games, oldest to newest.</p>
+      </details>
+    </section>
+    <section id="correction-timing" class="scorekeepers timing-page" aria-labelledby="timing-heading" hidden>
+      <header class="timing-hero">
+        <h2 id="timing-heading">Correction Timing</h2>
+        <p id="timing-average" class="timing-hero-number">—</p>
+        <p class="timing-hero-label">Average wait for a home-team correction</p>
+        <p id="timing-status" class="timing-hero-sample" role="status">Loading recorded corrections…</p>
+      </header>
+      <p class="timing-explainer">This page counts corrections to the home team’s stats. Timing stops at the final box score.</p>
+      <nav class="timing-links" aria-label="Correction timing sections">
+        <a href="#correction-summary">By game</a>
+        <a href="#crew-timing-heading">By home team</a>
+        <a href="#timing-method">How we measure it</a>
+      </nav>
+      <section id="correction-summary" class="timing-section" aria-labelledby="correction-summary-heading">
+        <header class="timing-section-heading">
+          <h3 id="correction-summary-heading">By game</h3>
+          <p id="timing-slate"></p>
+        </header>
+        <p id="timing-games-empty" class="correction-detail" hidden>No games or corrections available for this slate.</p>
+        <div id="correction-games" class="timing-games"></div>
+      </section>
+      <section class="timing-section" aria-labelledby="crew-timing-heading">
+        <header class="timing-section-heading">
+          <h3 id="crew-timing-heading">Season averages by home team</h3>
+          <p>Home games only.</p>
+        </header>
+        <div id="timing-tables" class="rankings-tables timing-tables"></div>
+      </section>
+      <section class="timing-section timing-method" aria-labelledby="timing-method">
+        <h3 id="timing-method">How we measure it</h3>
+        <p>Average wait runs from the original play to when the tracker first saw the correction. Only plays with both timestamps contribute to the average.</p>
+        <p>A possible correction is inferred from the box score. Live games show how long ago the last correction appeared. Finished games show its fixed timestamp.</p>
+      </section>
     </section>
   </main>
+  <dialog id="prior-data-dialog" aria-labelledby="prior-data-title">
+    <h2 id="prior-data-title">Prior Data</h2>
+    <p>Save your bets, rotations, and stat history in one ZIP. To load a backup, put the ZIP in this folder.</p>
+    <p class="prior-data-path" id="prior-data-path"></p>
+    <p id="prior-data-status" role="status"></p>
+    <div class="prior-data-actions">
+      <button type="button" id="open-prior-folder">Open Prior Data Folder</button>
+      <button type="button" id="load-prior-data">Load backup</button>
+      <button type="button" id="save-prior-data">Save backup</button>
+      <form method="dialog"><button type="submit">Close</button></form>
+    </div>
+  </dialog>
+
+  <dialog id="bet-dialog" aria-labelledby="bet-dialog-title">
+    <form id="bet-entry">
+      <h2 id="bet-dialog-title">Track a player bet</h2>
+      <label for="bet-input">Bet shorthand</label>
+      <input id="bet-input" placeholder="Player o5.5 assists 1.5u" autocomplete="off" maxlength="140"
+        aria-describedby="bet-roster-status bet-entry-error" aria-controls="bet-suggestions" autofocus required>
+      <p id="bet-roster-status" role="status" hidden></p>
+      <ul id="bet-suggestions" aria-label="Players in live games" hidden></ul>
+      <p id="bet-entry-error" role="alert" hidden></p>
+      <div class="bet-entry-actions">
+        <button type="button" id="cancel-bet-entry">Cancel</button>
+        <button type="submit">Save bet</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="bet-edit-dialog" aria-labelledby="bet-edit-title">
+    <form id="bet-edit-form">
+      <h2 id="bet-edit-title">Edit tracked bet</h2>
+      <label for="bet-edit-player">Player</label>
+      <select id="bet-edit-player" name="player"></select>
+      <label for="bet-edit-stat">Stat</label>
+      <select id="bet-edit-stat" name="stat"></select>
+      <div class="bet-edit-fields">
+        <div>
+          <label for="bet-edit-direction">Side</label>
+          <select id="bet-edit-direction" name="direction">
+            <option value="over">Over</option>
+            <option value="under">Under</option>
+          </select>
+        </div>
+        <div>
+          <label for="bet-edit-line">Line</label>
+          <input id="bet-edit-line" type="number" name="line" min="0" step="any" autofocus required>
+        </div>
+        <div>
+          <label for="bet-edit-units">Units</label>
+          <input id="bet-edit-units" type="number" name="units" min="0" step="any">
+        </div>
+      </div>
+      <p id="bet-edit-error" role="alert" hidden></p>
+      <div class="bet-entry-actions">
+        <button type="button" id="cancel-bet-edit">Cancel</button>
+        <button type="submit">Save changes</button>
+      </div>
+    </form>
+  </dialog>
 </body>
 </html>

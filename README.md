@@ -14,6 +14,14 @@ NBA Live Tracker is a local dashboard for following several NBA games at once. I
 - Browse earlier schedules and box scores with the date picker. The live slate rolls over at 5 a.m. Eastern so late games remain together after midnight.
 - Watch box-score increases and decreases and review observed stat transfers and late credits in the **Stat Changes** view. The tracker saves these entries locally by slate date.
 
+## v1.7.2 public source update
+
+- Dedicated player jersey numbers, full-name display and wrapping, and a single-game Locked In view with expanded score, rosters and recent plays.
+- Local-only tracker state, including rotation views and prior-data backups. Personal history is intentionally not included with a clone.
+- Scorekeeper rankings begin with locally observed games: the privately supplied starting table and bundled third-party logo files are intentionally excluded. Team names remain visible even when logo assets are unavailable.
+- This repository is a Python application that runs on your own machine; GitHub Pages alone cannot provide its Python live-data server. No public live-data relay or Discord account credentials are included.
+- For synthetic testing, run app.py with both --offline and --demo and an isolated copy of this repository. The version-specific local profile is created in the copy. Consult --help for the accepted flags. Do not call historical/player lookups when testing offline.
+
 ## Stack and architecture
 
 - **Backend** — Python 3.11+, FastAPI, Uvicorn, HTTPX, and tzdata. The server listens on loopback and shares an in-memory feed snapshot across browser tabs.
@@ -32,7 +40,7 @@ cd nba-live-tracker
 & '.\NBA Live Tracker.cmd'
 ```
 
-You can also double-click **NBA Live Tracker.cmd**. On first launch it creates `.venv`, installs the dependencies, and opens Chrome at <http://127.0.0.1:8001/>. If port 8001 is busy, read the address printed in the terminal. Press Ctrl+C to stop the server.
+You can also double-click **NBA Live Tracker.cmd**. On first launch it creates `.venv`, installs the dependencies, and opens Chrome at <http://127.0.0.1:8019/>. If port 8019 is busy, read the address printed in the terminal. Press Ctrl+C to stop the server.
 
 To install and start the server manually, run the following from the repository root and open the printed address.
 
@@ -73,7 +81,7 @@ For the full suite, leave the tracker running in a separate terminal, install Pl
 
 ```powershell
 & .\.venv\Scripts\python.exe -m pip install playwright
-$env:NBA_TRACKER_TEST_URL = 'http://127.0.0.1:8001'
+$env:NBA_TRACKER_TEST_URL = 'http://127.0.0.1:8019'
 & .\.venv\Scripts\python.exe -m unittest discover -s tests -v
 ```
 

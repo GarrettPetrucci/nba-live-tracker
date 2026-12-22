@@ -4,6 +4,7 @@ import asyncio
 import logging
 import math
 import re
+import sqlite3
 import time
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, time as local_time, timedelta
@@ -13,6 +14,7 @@ from zoneinfo import ZoneInfo
 import httpx
 
 from stat_changes import StatChanges
+from user_data import UserData
 
 CDN = "https://cdn.nba.com/static/json/liveData"
 SCOREBOARD = "scoreboard/todaysScoreboard_00.json"
@@ -176,6 +178,8 @@ def player_view(player, live_lineup):
         "starter": started, "played": played,
         "onCourt": False if out_reason else flag(player.get("oncourt")) if live_lineup else None,
         "out": bool(out_reason), "outReason": out_reason,
+        "injuryOnly": player.get("_injuryOnly") is True,
+        "outForGame": player.get("_outForGame") is True,
         "reason": string(player.get("notPlayingDescription")) or string(player.get("notPlayingReason")) or None,
         "stats": values, "wholeMinutes": player.get("_wholeMinutes") is True,
     }
@@ -257,6 +261,7 @@ class Tracker:
     blocked_until: float = 0
     mode: str = "nba"
     source_note: str | None = None
+    user_data: UserData | None = None
 
     async def fetch(self, url, parse, *, respect_cache=False):
         async with self.limiter:
@@ -350,6 +355,10 @@ class Tracker:
             previous = slot.payload
             if previous and previous["gameStatus"] == 2 and not slot.stale(35) and age <= 35:
                 self.changes.record(previous, payload, player_view, datetime.now(UTC))
+            elif payload["gameStatus"] == 3 and game_id in self.changes.tracked_games:
+                coverage = self.changes.tracked_games[game_id]
+                self.changes.track_game({**coverage, "observedAt": datetime.now(UTC).isoformat()}, True)
+            self.changes.describe_saved_plays(game_id, payload.get("_credits"))
             slot.save(payload, age)
             interval = self.live_box_interval
             cache_seconds = payload.get("_cacheSeconds")
@@ -358,6 +367,13 @@ class Tracker:
             if payload["gameStatus"] == 1:
                 interval = max(UPCOMING_SECONDS, cache_seconds or 0)
             slot.ask_again(interval)
+            if self.user_data and self.scoreboard.payload and payload["gameStatus"] >= 2:
+                day = self.scoreboard.payload[0]
+                view = self.game_view(game_id, game, slot)
+                try:
+                    await asyncio.to_thread(self.user_data.observe_rotations, day, view)
+                except (OSError, sqlite3.Error):
+                    LOG.warning("Could not save game rotations", exc_info=True)
         except FeedError as error:
             slot.fail(error, UPCOMING_SECONDS if status == 1 else self.live_box_interval)
 
@@ -418,10 +434,14 @@ class Tracker:
             "id": game_id, "status": {1: "upcoming", 2: "live", 3: "final"}[status],
             "statusText": string(game_header.get("gameStatusText")),
             "period": integer(game_header.get("period")), "clock": game_clock(game_header.get("gameClock")),
+            "boxPeriod": integer(box.get("period")), "boxClock": game_clock(box.get("gameClock")),
             "startsAt": game.get("gameTimeUTC") if iso_datetime(game.get("gameTimeUTC")) else None,
-            "boxUpdated": slot.fetched.isoformat() if slot.fetched else None,
+            "boxUpdated": slot.fetched.isoformat() if slot.fetched else None, "boxFinal": box_status == 3,
             "boxStale": bool(box_stale and (box or status >= 2)),
             "boxError": box_error,
+            "substitutions": box.get("_substitutions", []),
+            "personalFouls": box.get("_personalFouls"),
+            "recentPlays": box.get("_recentPlays"),
             "away": team_view(game["awayTeam"], box.get("awayTeam"), status, box_status, box_stale, use_box_header),
             "home": team_view(game["homeTeam"], box.get("homeTeam"), status, box_status, box_stale, use_box_header),
         }

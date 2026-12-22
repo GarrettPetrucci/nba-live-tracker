@@ -69,7 +69,7 @@ def nba_games(payload, _year):
             continue
         stats = {key: decimal(row.get(field)) for key, field in NBA_FIELDS.items()}
         stats.update({key: pair(row.get(made), row.get(attempted)) for key, (made, attempted) in NBA_SHOTS.items()})
-        matches.append(game_row(str(row["Game_ID"]), stamp, " ".join(matchup[1:]), stats))
+        matches.append({**game_row(str(row["Game_ID"]), stamp, " ".join(matchup[1:]), stats), "team": matchup[0]})
     return sorted(matches, key=lambda game: game["startedAt"], reverse=True)
 
 
@@ -103,7 +103,7 @@ class RecentGames:
         self.cached = {}
         self.blocked_until = {}
 
-    async def find(self, mode, player_id, exclude, day=None):
+    async def find(self, mode, player_id, exclude, day=None, *, full=False, before=None):
         now = datetime.now(NBA_ZONE)
         year = season_year(day or now.date())
         key = (mode, year, player_id)
@@ -119,7 +119,12 @@ class RecentGames:
                     self.cached.pop(next(iter(self.cached)))
                 ttl = 60 if error else 300
                 self.cached[key] = (time.monotonic() + ttl, rows, error)
-        selected = [game for game in rows if game["id"] != exclude][:3]
+        selected = [game for game in rows if game["id"] != exclude]
+        if before:
+            cutoff = before.isoformat()
+            selected = [game for game in selected if game["date"] < cutoff]
+        if not full:
+            selected = selected[:3]
         return {"games": selected, "average": average_stats(selected), "error": error}
 
     async def fetch(self, mode, player_id, year):

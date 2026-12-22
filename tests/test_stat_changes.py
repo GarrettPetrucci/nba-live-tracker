@@ -67,6 +67,7 @@ class CorrectionTests(unittest.TestCase):
         self.assertEqual(entry["stats"][0]["plays"], [{
             "id": "scoring-play-91", "number": "91", "period": 3, "clock": "7:45",
             "type": "Layup Shot", "recordedAt": "2026-12-03T01:58:35Z",
+            "description": "Player 30 makes layup (Player 2 assists)",
         }])
 
     def test_new_and_unrelated_plays_do_not_corroborate_transfer(self):

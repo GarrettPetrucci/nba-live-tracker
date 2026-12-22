@@ -6,6 +6,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from nba_feed import Slot, Tracker, box_payload, player_view, scoreboard_payload
+from stat_changes import espn_play_credits
 
 FIXTURE = Path(__file__).resolve().parent / "tests" / "fixtures" / "slate.json"
 
@@ -90,5 +91,15 @@ def sample_snapshot(tick):
         donor, recipient = previous["awayTeam"]["players"][:2]
         donor["statistics"]["assists"] += 1
         recipient["statistics"]["assists"] -= 1
+        home = current["homeTeam"]
+        rebounder = home["players"][0]
+        previous["_playNumber"], current["_playNumber"] = 91, 92
+        current["_credits"] = espn_play_credits([{
+            "id": "sample-92", "sequenceNumber": "92", "wallclock": (now - timedelta(seconds=3)).isoformat(),
+            "period": {"number": 3}, "clock": {"displayValue": "6:40"},
+            "team": {"id": str(home["teamId"])}, "participants": [{"athlete": {"id": str(rebounder["personId"])}}],
+            "type": {"text": "Defensive Rebound"},
+            "text": f"{rebounder['name']} defensive rebound",
+        }])
         tracker.changes.record(previous, current, player_view, now)
-    return tracker.snapshot()
+    return {**tracker.snapshot(), "normalPlays": list(tracker.changes.normal_entries)}
